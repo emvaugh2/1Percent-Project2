@@ -1,0 +1,283 @@
+########################################################################
+######################## INSTALL COMMANDS ##############################
+########################################################################
+
+# Verify AWS CLI
+aws --version
+
+
+# Install kubectl
+curl -LO "https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl"
+
+chmod +x kubectl
+
+sudo mv kubectl /usr/local/bin/
+
+# Install Helm
+curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+
+
+########################################################################
+######################## EKS CONFIGURATION #############################
+########################################################################
+
+# Configure kubectl to talk to EKS
+aws eks update-kubeconfig --name enterprise-cluster
+
+
+########################################################################
+######################## VERIFICATION COMMANDS #########################
+########################################################################
+
+
+# Verify kubectl
+kubectl version --client
+
+# Verify Helm
+helm version
+
+# Verify Current Context
+kubectl config current-context
+
+# Verify EKS Access Entries
+aws eks list-access-entries --cluster-name enterprise-cluster
+
+# Verify Worker Nodes
+kubectl get nodes
+
+
+
+########################################################################
+######################## TROUBLESHOOTING ###############################
+########################################################################
+
+# Verify Cluster Exists
+aws eks describe-cluster --name enterprise-cluster
+
+########################################################################
+######################## VALUES.YAML CHANGES ###########################
+########################################################################
+
+image:
+repository: wordpress
+pullPolicy: IfNotPresent
+tag: latest
+
+service:
+type: LoadBalancer
+port: 80
+
+resources:
+limits:
+cpu: 500m
+memory: 512Mi
+requests:
+cpu: 300m
+memory: 256Mi
+
+autoscaling:
+enabled: true
+minReplicas: 1
+maxReplicas: 5
+targetCPUUtilizationPercentage: 20
+
+# Comment out or remove:
+
+# livenessProbe:
+# httpGet:
+# path: /
+# port: http
+
+# readinessProbe:
+# httpGet:
+# path: /
+# port: http
+
+
+########################################################################
+######################## HELM VALIDATION ###############################
+########################################################################
+
+# From inside the wordpress chart directory
+
+helm template wordpress .
+
+# Install chart
+
+helm install wordpress-prod .
+
+# Upgrade chart after changes
+
+helm upgrade wordpress-prod .
+
+# Verify release
+
+helm list
+
+
+########################################################################
+######################## WORDPRESS VERIFICATION ########################
+########################################################################
+
+kubectl get pods
+
+kubectl get deployments
+
+kubectl get svc
+
+kubectl get endpoints
+
+kubectl describe pod <pod-name>
+
+kubectl logs <pod-name>
+
+# Verify external ELB access
+
+curl http://<elb-url>
+
+
+########################################################################
+######################## METRICS SERVER ################################
+########################################################################
+
+# Install Metrics Server
+
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+
+# Verify Metrics Server Pod
+
+kubectl get pods -n kube-system
+
+# Verify Metrics API
+
+kubectl top nodes
+
+kubectl top pods
+
+# Verify HPA Metrics
+
+kubectl get hpa
+
+
+########################################################################
+######################## SIEGE POD #####################################
+########################################################################
+
+# Create Siege Pod
+
+kubectl run siege \
+--image=ubuntu \
+--restart=Never \
+-- sleep 3600
+
+# Verify Pod
+
+kubectl get pods
+
+# Connect To Siege Pod
+
+kubectl exec -it siege -- bash
+
+# Inside Siege Pod
+
+apt update
+
+apt install siege -y
+
+siege --version
+
+
+########################################################################
+######################## LOAD TEST #####################################
+########################################################################
+
+# Obtain ELB URL
+
+kubectl get svc
+
+# Run Siege From Inside Siege Pod
+
+siege -c 250 -t 10M http://<elb-url>
+
+# Examples
+
+siege -c 50 -t 2M http://<elb-url>
+
+siege -c 100 -t 5M http://<elb-url>
+
+
+########################################################################
+######################## HPA MONITORING ################################
+########################################################################
+
+# Watch CPU Utilization
+
+kubectl get hpa -w
+
+# Watch Deployment Replicas
+
+kubectl get deployments -w
+
+# Watch Pod Creation
+
+kubectl get pods -w
+
+
+########################################################################
+######################## SUCCESS CRITERIA ##############################
+########################################################################
+
+# HPA should move from:
+
+cpu: 5%/20%
+
+# to something higher under load:
+
+cpu: 39%/20%
+
+# Deployment should scale from:
+
+READY
+
+1/1
+
+# to:
+
+READY
+
+2/2
+
+# And pods should increase from:
+
+1 WordPress Pod
+
+# to:
+
+2+ WordPress Pods
+
+
+########################################################################
+######################## TROUBLESHOOTING ###############################
+########################################################################
+
+# Kubernetes Issues
+
+kubectl describe pod <pod-name>
+
+# Application Issues
+
+kubectl logs <pod-name>
+
+# Verify Service Endpoints
+
+kubectl get endpoints
+
+# Verify Metrics
+
+kubectl top nodes
+
+kubectl top pods
+
+# Verify HPA
+
+kubectl get hpa
