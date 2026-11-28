@@ -19,7 +19,7 @@ The advantage of microservices is it allows us to work on separate parts of a la
 
 In this project, we'll be using Elastic Kubernetes Service (EKS) which is a fully managed Kubernetes service. EKS allows AWS to handle deploying and maintaining the control plane (master node) which makes our job easier. We can focus on our containers instead of the underlying K8s infrastructure. 
 
-Now, I deviated from the project a little bit. We were tasked with installing the AWS CLI, EKS commands (eksctl), kubectl, and heml all on our local machine. My Dell laptop doesn't have the hardware resources to handle all of these installations so I opted to create a management jumpbox (mgmt) in AWS that will be the orchestrated of all of these commands so I can keep things clean and abstracted from my local machine.
+Now, I deviated from the project a little bit. We were tasked with installing the AWS CLI, EKS commands (eksctl), kubectl, and Helm all on our local machine. My Dell laptop doesn't have the hardware resources to handle all of these installations so I opted to create a management jumpbox (mgmt) in AWS that will be the orchestrated of all of these commands so I can keep things clean and abstracted from my local machine.
 
 The next deviation was using Terraform (TF) to provision all my infrastructure. I did this because I wanted to easily create and destroy my resources when I was finished with the project so I can keep the costs as low as possible. There were a lot of resources involved in this lab and I was afraid I wouldn't be able to keep track of everything outside of tagging them. 
 
